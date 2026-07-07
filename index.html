@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flashcard Quiz App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d1117;
+      --card: #161b22;
+      --border: #30363d;
+      --accent: #58a6ff;
+      --accent2: #1f6feb;
+      --green: #3fb950;
+      --red: #f85149;
+      --yellow: #d29922;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --white: #ffffff;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      font-family: 'Poppins', sans-serif;
+      color: var(--text);
+      padding: 24px 16px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    header .label {
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    header h1 {
+      font-size: clamp(24px, 4vw, 36px);
+      font-weight: 700;
+      color: var(--white);
+    }
+
+    /* ── Progress Bar ── */
+    .progress-wrap {
+      max-width: 600px;
+      margin: 0 auto 24px;
+    }
+    .progress-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 4px;
+      transition: width 0.4s ease;
+    }
+
+    /* ── Flashcard ── */
+    .card-wrap {
+      perspective: 1000px;
+      max-width: 600px;
+      margin: 0 auto 24px;
+      height: 260px;
+      cursor: pointer;
+    }
+    .card-inner {
+      width: 100%; height: 100%;
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform 0.6s ease;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      width: 100%; height: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      backface-visibility: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+      text-align: center;
+    }
+    .card-back {
+      transform: rotateY(180deg);
+      background: #0d2137;
+      border-color: var(--accent2);
+    }
+
+    .card-label {
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .card-back .card-label { color: var(--accent); }
+
+    .card-text {
+      font-size: clamp(16px, 2.5vw, 22px);
+      font-weight: 600;
+      color: var(--white);
+      line-height: 1.5;
+    }
+
+    .flip-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 16px;
+    }
+
+    /* ── Controls ── */
+    .controls {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      max-width: 600px;
+      margin: 0 auto 32px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      padding: 11px 22px;
+      transition: all 0.2s ease;
+    }
+
+    .btn-nav {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      flex: 1;
+      min-width: 120px;
+    }
+    .btn-nav:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-nav:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .btn-flip {
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: var(--white);
+      flex: 2;
+      min-width: 160px;
+    }
+    .btn-flip:hover { opacity: 0.88; transform: translateY(-1px); }
+
+    /* ── Add Card Section ── */
+    .section-title {
+      max-width: 600px;
+      margin: 0 auto 16px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-wrap {
+      max-width: 600px;
+      margin: 0 auto 32px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input, textarea {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'Poppins', sans-serif;
+      font-size: 14px;
+      padding: 10px 14px;
+      width: 100%;
+      resize: none;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-add {
+      background: var(--green);
+      color: var(--white);
+      width: 100%;
+      padding: 12px;
+    }
+    .btn-add:hover { opacity: 0.85; }
+
+    /* ── Card List ── */
+    .card-list {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .card-item-text { flex: 1; }
+    .card-item-q {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--white);
+      margin-bottom: 4px;
+    }
+    .card-item-a {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .card-item-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-edit {
+      background: transparent;
+      border: 1px solid var(--yellow);
+      color: var(--yellow);
+      padding: 6px 14px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .btn-edit:hover { background: var(--yellow); color: var(--bg); }
+
+    .btn-delete {
+      background: transparent;
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: 6px 14px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+    .btn-delete:hover { background: var(--red); color: var(--white); }
+
+    /* ── Toast ── */
+    .toast {
+      position: fixed;
+      bottom: 28px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--card);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+      padding: 20px;
+    }
+
+    @media (max-width: 480px) {
+      .form-row { flex-direction: column; }
+      .controls { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <p class="label">Study Tool</p>
+  <h1>⚡ Flashcard Quiz</h1>
+</header>
+
+<!-- Progress -->
+<div class="progress-wrap">
+  <div class="progress-info">
+    <span id="card-counter">Card 1 of 5</span>
+    <span id="card-percent">20%</span>
+  </div>
+  <div class="progress-bar">
+    <div class="progress-fill" id="progress-fill" style="width:20%"></div>
+  </div>
+</div>
+
+<!-- Flashcard -->
+<div class="card-wrap" onclick="flipCard()">
+  <div class="card-inner" id="card-inner">
+    <div class="card-face card-front">
+      <p class="card-label">Question</p>
+      <p class="card-text" id="question-text">What is HTML?</p>
+      <p class="flip-hint">👆 Click card to flip</p>
+    </div>
+    <div class="card-face card-back">
+      <p class="card-label">Answer</p>
+      <p class="card-text" id="answer-text">HyperText Markup Language — used to structure web pages.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <button class="btn-nav" id="prev-btn" onclick="prevCard()">← Previous</button>
+  <button class="btn-flip" onclick="flipCard()">Show Answer</button>
+  <button class="btn-nav" id="next-btn" onclick="nextCard()">Next →</button>
+</div>
+
+<!-- Add Card Form -->
+<p class="section-title">➕ Add New Flashcard</p>
+<div class="form-wrap">
+  <input type="text" id="input-question" placeholder="Enter your question..."/>
+  <textarea id="input-answer" rows="2" placeholder="Enter the answer..."></textarea>
+  <button class="btn-add" onclick="addCard()">Add Flashcard</button>
+</div>
+
+<!-- Card List -->
+<p class="section-title">📋 All Flashcards</p>
+<div class="card-list" id="card-list"></div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Default flashcards ──
+  let cards = [
+    { q: "What is HTML?", a: "HyperText Markup Language — used to structure web pages." },
+    { q: "What is CSS?", a: "Cascading Style Sheets — used to style and layout web pages." },
+    { q: "What is JavaScript?", a: "A programming language that makes web pages interactive." },
+    { q: "What is a variable?", a: "A container that stores data values like numbers or text." },
+    { q: "What is a function?", a: "A block of reusable code that performs a specific task." },
+  ];
+
+  let currentIndex = 0;
+  let isFlipped = false;
+  let editingIndex = -1;
+
+  // ── On page load ──
+  window.onload = function() {
+    renderCard();
+    renderList();
+  };
+
+  // ── Show current card ──
+  function renderCard() {
+    if (cards.length === 0) {
+      document.getElementById('question-text').textContent = "No cards yet!";
+      document.getElementById('answer-text').textContent = "Add a flashcard below.";
+      document.getElementById('card-counter').textContent = "No cards";
+      document.getElementById('card-percent').textContent = "0%";
+      document.getElementById('progress-fill').style.width = "0%";
+      return;
+    }
+
+    // Reset flip
+    isFlipped = false;
+    document.getElementById('card-inner').classList.remove('flipped');
+
+    // Update text
+    const card = cards[currentIndex];
+    document.getElementById('question-text').textContent = card.q;
+    document.getElementById('answer-text').textContent = card.a;
+
+    // Update progress
+    const percent = Math.round(((currentIndex + 1) / cards.length) * 100);
+    document.getElementById('card-counter').textContent = `Card ${currentIndex + 1} of ${cards.length}`;
+    document.getElementById('card-percent').textContent = percent + '%';
+    document.getElementById('progress-fill').style.width = percent + '%';
+
+    // Enable/disable buttons
+    document.getElementById('prev-btn').disabled = currentIndex === 0;
+    document.getElementById('next-btn').disabled = currentIndex === cards.length - 1;
+  }
+
+  // ── Flip card ──
+  function flipCard() {
+    isFlipped = !isFlipped;
+    document.getElementById('card-inner').classList.toggle('flipped');
+  }
+
+  // ── Next card ──
+  function nextCard() {
+    if (currentIndex < cards.length - 1) {
+      currentIndex++;
+      renderCard();
+    }
+  }
+
+  // ── Previous card ──
+  function prevCard() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      renderCard();
+    }
+  }
+
+  // ── Add or Save card ──
+  function addCard() {
+    const q = document.getElementById('input-question').value.trim();
+    const a = document.getElementById('input-answer').value.trim();
+
+    if (!q || !a) {
+      showToast('Please fill both question and answer!');
+      return;
+    }
+
+    if (editingIndex === -1) {
+      // Add new card
+      cards.push({ q, a });
+      showToast('Flashcard added! ✅');
+    } else {
+      // Save edited card
+      cards[editingIndex] = { q, a };
+      editingIndex = -1;
+      document.querySelector('.btn-add').textContent = 'Add Flashcard';
+      showToast('Flashcard updated! ✅');
+    }
+
+    // Clear inputs
+    document.getElementById('input-question').value = '';
+    document.getElementById('input-answer').value = '';
+
+    currentIndex = cards.length - 1;
+    renderCard();
+    renderList();
+  }
+
+  // ── Edit card ──
+  function editCard(index) {
+    editingIndex = index;
+    document.getElementById('input-question').value = cards[index].q;
+    document.getElementById('input-answer').value = cards[index].a;
+    document.querySelector('.btn-add').textContent = 'Save Changes';
+    // Scroll to form
+    document.getElementById('input-question').scrollIntoView({ behavior: 'smooth' });
+    document.getElementById('input-question').focus();
+  }
+
+  // ── Delete card ──
+  function deleteCard(index) {
+    cards.splice(index, 1);
+    if (currentIndex >= cards.length) currentIndex = cards.length - 1;
+    if (currentIndex < 0) currentIndex = 0;
+    renderCard();
+    renderList();
+    showToast('Flashcard deleted!');
+  }
+
+  // ── Render card list ──
+  function renderList() {
+    const list = document.getElementById('card-list');
+    if (cards.length === 0) {
+      list.innerHTML = '<p class="empty">No flashcards yet. Add one above!</p>';
+      return;
+    }
+    list.innerHTML = cards.map((card, i) => `
+      <div class="card-item">
+        <div class="card-item-text">
+          <p class="card-item-q">Q: ${card.q}</p>
+          <p class="card-item-a">A: ${card.a}</p>
+        </div>
+        <div class="card-item-actions">
+          <button class="btn-edit" onclick="editCard(${i})">Edit</button>
+          <button class="btn-delete" onclick="deleteCard(${i})">Delete</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Toast notification ──
+  function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+</script>
+</body>
+</html>
